@@ -1,11 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { Activity, AlertTriangle, Bug, CheckCircle2, LogOut, RefreshCw, ShieldCheck, User as UserIcon, XCircle } from "lucide-react";
-import { apiFetch, getAccessToken, getHealth, getMe, logout, User } from "@/lib/api";
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+import { AlertTriangle, Bug, CheckCircle2, Download, FileText, RefreshCw, ShieldCheck, XCircle } from "lucide-react";
+import { apiFetch } from "@/lib/api";
 
 interface LogEvent {
   id: number;
@@ -47,43 +44,29 @@ interface BugScanResult {
 }
 
 export default function DashboardPage() {
-  const router = useRouter();
-  const [user, setUser] = useState<User | null>(null);
-  const [backendStatus, setBackendStatus] = useState<string>("checking...");
-  const [loading, setLoading] = useState(true);
   const [logs, setLogs] = useState<LogEvent[]>([]);
+  const [refreshing, setRefreshing] = useState(false);
   const [scanUrlInput, setScanUrlInput] = useState("");
   const [scanning, setScanning] = useState(false);
   const [scanError, setScanError] = useState<string | null>(null);
   const [scanResult, setScanResult] = useState<BugScanResult | null>(null);
-  const [filter, setFilter] = useState<"all" | "fail" | "pass">("all");
+  const [filter, setFilter] = useState<"all" | "fail" | "warn" | "pass">("all");
 
   const fetchLogs = useCallback(async () => {
-    const token = getAccessToken();
-    if (!token) return;
-    const res = await fetch(`${API_URL}/logs?limit=25`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (res.ok) {
-      setLogs(await res.json());
+    setRefreshing(true);
+    try {
+      const data = await apiFetch<LogEvent[]>("/logs?limit=25");
+      setLogs(data);
+    } catch {
+      // ignore transient fetch errors
+    } finally {
+      setRefreshing(false);
     }
   }, []);
 
   useEffect(() => {
-    async function init() {
-      try {
-        const [me, health] = await Promise.all([getMe(), getHealth()]);
-        setUser(me);
-        setBackendStatus(health.status);
-        await fetchLogs();
-      } catch {
-        router.replace("/login");
-      } finally {
-        setLoading(false);
-      }
-    }
-    init();
-  }, [router, fetchLogs]);
+    fetchLogs();
+  }, [fetchLogs]);
 
   async function handleScanBugs(e: React.FormEvent) {
     e.preventDefault();
@@ -105,21 +88,6 @@ export default function DashboardPage() {
     }
   }
 
-  async function handleLogout() {
-    await logout();
-    router.replace("/login");
-  }
-
-  if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center text-slate-400">
-        Loading dashboard...
-      </div>
-    );
-  }
-
-  if (!user) return null;
-
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
       <header className="border-b border-slate-800 bg-slate-900/70 px-6 py-4">
@@ -127,29 +95,9 @@ export default function DashboardPage() {
           <div className="flex items-center gap-3">
             <ShieldCheck className="h-7 w-7 text-cyan-400" />
             <span className="text-lg font-bold tracking-tight">BugRakshak</span>
-          </div>
-
-          <div className="flex items-center gap-4 text-sm">
-            <span className="flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-800 px-3 py-1 text-xs">
-              <Activity className="h-3.5 w-3.5 text-emerald-400" />
-              Backend: {backendStatus}
+            <span className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-0.5 text-[11px] font-medium text-cyan-300">
+              Open QA &amp; Security Suite
             </span>
-
-            <span className="flex items-center gap-1.5 text-slate-300">
-              <UserIcon className="h-4 w-4 text-slate-400" />
-              {user.email}
-              <span className="rounded bg-cyan-950 px-2 py-0.5 text-xs font-medium text-cyan-300">
-                {user.role}
-              </span>
-            </span>
-
-            <button
-              onClick={handleLogout}
-              className="flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              Logout
-            </button>
           </div>
         </div>
       </header>
@@ -249,9 +197,32 @@ export default function DashboardPage() {
                       a.download = `bugrakshak-report-${scanResult.target_ip}.json`;
                       a.click();
                     }}
-                    className="rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1 text-slate-300 hover:bg-slate-700"
+                    className="flex items-center gap-1.5 rounded-md border border-emerald-500/40 bg-emerald-600/20 px-3 py-1 font-medium text-emerald-300 shadow-sm shadow-emerald-950/50 transition hover:border-emerald-400/60 hover:bg-emerald-600/30"
                   >
+                    <Download className="h-3.5 w-3.5" />
                     Export JSON
+                  </button>
+                  <button
+                    onClick={() => {
+                      const win = window.open("", "_blank");
+                      if (!win) return;
+                      const rows = scanResult.tests
+                        .map(
+                          (t) =>
+                            `<tr><td>${t.id}</td><td>${t.category}</td><td>${t.name}</td><td style="font-weight:600;color:${
+                              t.status === "pass" ? "#059669" : t.status === "warn" ? "#d97706" : "#dc2626"
+                            }">${t.status.toUpperCase()}</td><td>${t.severity.toUpperCase()}</td><td>${t.details}</td></tr>`
+                        )
+                        .join("");
+                      win.document.write(`<!doctype html><html><head><title>BugRakshak Report - ${scanResult.final_url}</title><style>body{font-family:system-ui,sans-serif;padding:24px;color:#0f172a}h1{margin:0 0 6px}p{margin:4px 0;color:#475569;font-size:13px}table{width:100%;border-collapse:collapse;margin-top:16px;font-size:12px}th,td{border:1px solid #cbd5e1;padding:8px;text-align:left}th{background:#f1f5f9}</style></head><body><h1>BugRakshak QA &amp; Security Report</h1><p><strong>Target:</strong> ${scanResult.final_url} &nbsp;|&nbsp; <strong>IP:</strong> ${scanResult.target_ip} &nbsp;|&nbsp; <strong>Server:</strong> ${scanResult.server}</p><p><strong>Score:</strong> ${scanResult.summary.score}% &nbsp;|&nbsp; <strong>Total:</strong> ${scanResult.summary.total} &nbsp;|&nbsp; <strong>Passed:</strong> ${scanResult.summary.passed} &nbsp;|&nbsp; <strong>Bugs:</strong> ${scanResult.summary.failed} &nbsp;|&nbsp; <strong>Warnings:</strong> ${scanResult.summary.warned}</p><table><thead><tr><th>ID</th><th>Category</th><th>Test Case</th><th>Status</th><th>Severity</th><th>Details</th></tr></thead><tbody>${rows}</tbody></table></body></html>`);
+                      win.document.close();
+                      win.focus();
+                      win.print();
+                    }}
+                    className="flex items-center gap-1.5 rounded-md border border-cyan-500/40 bg-cyan-600/20 px-3 py-1 font-medium text-cyan-300 shadow-sm shadow-cyan-950/50 transition hover:border-cyan-400/60 hover:bg-cyan-600/30"
+                  >
+                    <FileText className="h-3.5 w-3.5" />
+                    Export PDF
                   </button>
                 </div>
               </div>
@@ -299,10 +270,11 @@ export default function DashboardPage() {
             <h2 className="text-sm font-semibold text-slate-200">Ingested Logs ({logs.length})</h2>
             <button
               onClick={fetchLogs}
-              className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs text-slate-200 hover:bg-slate-700"
+              disabled={refreshing}
+              className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs text-slate-200 transition hover:bg-slate-700 disabled:opacity-50"
             >
-              <RefreshCw className="h-3.5 w-3.5" />
-              Refresh
+              <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
+              {refreshing ? "Refreshing..." : "Refresh"}
             </button>
           </div>
           <div className="mt-4 overflow-x-auto">

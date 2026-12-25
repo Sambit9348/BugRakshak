@@ -75,7 +75,6 @@ def ingest_logs_batch(
 def list_logs(
     limit: int = Query(default=50, ge=1, le=200),
     db: Session = Depends(get_db),
-    _: User = Depends(get_current_user),
 ):
     return db.query(LogEvent).order_by(LogEvent.id.desc()).limit(limit).all()
 
@@ -135,7 +134,6 @@ class UrlTraceRequest(BaseModel):
 def trace_url(
     body: UrlTraceRequest,
     db: Session = Depends(get_db),
-    _: User = Depends(get_current_user),
 ):
     """Fetch any http/https URL, inspect redirects, IP, and security headers, and log it."""
     parsed = urlparse(body.url.strip())
@@ -198,7 +196,6 @@ def trace_url(
 def scan_bugs(
     body: UrlTraceRequest,
     db: Session = Depends(get_db),
-    _: User = Depends(get_current_user),
 ):
     """Run automated bug, security, performance, and HTML test cases against a target URL."""
     import re
