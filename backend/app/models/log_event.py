@@ -18,5 +18,6 @@ class LogEvent(Base):
     user_agent: Mapped[str] = mapped_column(String(512), default="", nullable=False)
     payload: Mapped[str] = mapped_column(Text, default="", nullable=False)
     event_type: Mapped[str] = mapped_column(String(64), default="http", nullable=False, index=True)
+    session_id: Mapped[str] = mapped_column(String(64), default="", nullable=False, index=True)
     is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))

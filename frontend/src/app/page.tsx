@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, Bug, CheckCircle2, Download, FileText, RefreshCw, ShieldCheck, XCircle } from "lucide-react";
+import { AlertTriangle, Bug, CheckCircle2, Download, RefreshCw, ShieldCheck, XCircle } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 
 interface LogEvent {
@@ -201,28 +201,6 @@ export default function DashboardPage() {
                   >
                     <Download className="h-3.5 w-3.5" />
                     Export JSON
-                  </button>
-                  <button
-                    onClick={() => {
-                      const win = window.open("", "_blank");
-                      if (!win) return;
-                      const rows = scanResult.tests
-                        .map(
-                          (t) =>
-                            `<tr><td>${t.id}</td><td>${t.category}</td><td>${t.name}</td><td style="font-weight:600;color:${
-                              t.status === "pass" ? "#059669" : t.status === "warn" ? "#d97706" : "#dc2626"
-                            }">${t.status.toUpperCase()}</td><td>${t.severity.toUpperCase()}</td><td>${t.details}</td></tr>`
-                        )
-                        .join("");
-                      win.document.write(`<!doctype html><html><head><title>BugRakshak Report - ${scanResult.final_url}</title><style>body{font-family:system-ui,sans-serif;padding:24px;color:#0f172a}h1{margin:0 0 6px}p{margin:4px 0;color:#475569;font-size:13px}table{width:100%;border-collapse:collapse;margin-top:16px;font-size:12px}th,td{border:1px solid #cbd5e1;padding:8px;text-align:left}th{background:#f1f5f9}</style></head><body><h1>BugRakshak QA &amp; Security Report</h1><p><strong>Target:</strong> ${scanResult.final_url} &nbsp;|&nbsp; <strong>IP:</strong> ${scanResult.target_ip} &nbsp;|&nbsp; <strong>Server:</strong> ${scanResult.server}</p><p><strong>Score:</strong> ${scanResult.summary.score}% &nbsp;|&nbsp; <strong>Total:</strong> ${scanResult.summary.total} &nbsp;|&nbsp; <strong>Passed:</strong> ${scanResult.summary.passed} &nbsp;|&nbsp; <strong>Bugs:</strong> ${scanResult.summary.failed} &nbsp;|&nbsp; <strong>Warnings:</strong> ${scanResult.summary.warned}</p><table><thead><tr><th>ID</th><th>Category</th><th>Test Case</th><th>Status</th><th>Severity</th><th>Details</th></tr></thead><tbody>${rows}</tbody></table></body></html>`);
-                      win.document.close();
-                      win.focus();
-                      win.print();
-                    }}
-                    className="flex items-center gap-1.5 rounded-md border border-cyan-500/40 bg-cyan-600/20 px-3 py-1 font-medium text-cyan-300 shadow-sm shadow-cyan-950/50 transition hover:border-cyan-400/60 hover:bg-cyan-600/30"
-                  >
-                    <FileText className="h-3.5 w-3.5" />
-                    Export PDF
                   </button>
                 </div>
               </div>

@@ -75,8 +75,15 @@ def ingest_logs_batch(
 def list_logs(
     limit: int = Query(default=50, ge=1, le=200),
     db: Session = Depends(get_db),
+    x_session_id: Optional[str] = Header(default=None),
 ):
-    return db.query(LogEvent).order_by(LogEvent.id.desc()).limit(limit).all()
+    return (
+        db.query(LogEvent)
+        .filter(LogEvent.session_id == (x_session_id or ""))
+        .order_by(LogEvent.id.desc())
+        .limit(limit)
+        .all()
+    )
 
 
 @router.options("/ingest/public")
@@ -196,6 +203,7 @@ def trace_url(
 def scan_bugs(
     body: UrlTraceRequest,
     db: Session = Depends(get_db),
+    x_session_id: Optional[str] = Header(default=None),
 ):
     """Run automated bug, security, performance, and HTML test cases against a target URL."""
     import re
@@ -382,6 +390,7 @@ def scan_bugs(
             user_agent="BugRakshak-Scanner/1.0",
             payload=json.dumps({"url": raw_url, "target_ip": resolved_ip, "passed": passed, "failed": failed, "score": score}),
             event_type="bug_scan",
+            session_id=x_session_id or "",
             is_synthetic=False,
         )
     )

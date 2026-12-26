@@ -54,9 +54,27 @@ async function refreshAccessToken(): Promise<string | null> {
   return data.access_token;
 }
 
+export function getClientSessionId(): string {
+  if (typeof window === "undefined") return "";
+  const key = "bugrakshak_session_id";
+  let sessionId = localStorage.getItem(key);
+  if (!sessionId) {
+    sessionId =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+    localStorage.setItem(key, sessionId);
+  }
+  return sessionId;
+}
+
 export async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
   let token = getAccessToken();
   const headers = new Headers(options.headers);
+  const sessionId = getClientSessionId();
+  if (sessionId && !headers.has("X-Session-Id")) {
+    headers.set("X-Session-Id", sessionId);
+  }
   if (!headers.has("Content-Type") && options.body) {
     headers.set("Content-Type", "application/json");
   }

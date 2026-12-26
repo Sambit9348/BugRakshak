@@ -40,6 +40,15 @@ def seed_default_users() -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    from sqlalchemy import inspect, text
+    from app.db.session import engine
+
+    inspector = inspect(engine)
+    if "log_events" in inspector.get_table_names():
+        cols = {c["name"] for c in inspector.get_columns("log_events")}
+        if "session_id" not in cols:
+            with engine.begin() as conn:
+                conn.execute(text("ALTER TABLE log_events ADD COLUMN session_id VARCHAR(64) NOT NULL DEFAULT ''"))
     seed_default_users()
     yield
 
