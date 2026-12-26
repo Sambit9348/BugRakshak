@@ -39,4 +39,4 @@ ENV PORT=10000
 ENV BACKEND_INTERNAL_URL=http://127.0.0.1:8000
 EXPOSE 10000
 
-CMD ["sh", "-c", "cd /app/backend && uvicorn app.main:app --host 127.0.0.1 --port 8000 & cd /app/frontend && HOSTNAME=0.0.0.0 PORT=${PORT:-10000} node server.js"]
+CMD ["sh", "-c", "cd /app/backend && alembic upgrade head && uvicorn app.main:app --host 127.0.0.1 --port 8000 & cd /app/frontend && HOSTNAME=0.0.0.0 PORT=${PORT:-10000} node server.js"]
