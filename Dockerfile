@@ -34,7 +34,6 @@ COPY backend/ /app/backend/
 # Copy Next.js standalone build
 COPY --from=frontend-builder /app/frontend/.next/standalone /app/frontend/
 COPY --from=frontend-builder /app/frontend/.next/static /app/frontend/.next/static
-COPY --from=frontend-builder /app/frontend/public /app/frontend/public
 
 ENV PORT=10000
 ENV BACKEND_INTERNAL_URL=http://127.0.0.1:8000
